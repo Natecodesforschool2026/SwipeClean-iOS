@@ -15,7 +15,7 @@ struct ContentView: View {
     @State private var review = 0
     @State private var lastDecision: (AppSuggestion, Bool)?
 
-    static var sampleSuggestions: [AppSuggestion] {
+    private static var sampleSuggestions: [AppSuggestion] {
         [
             AppSuggestion(name: "Social apps", category: "Example category", symbol: "bubble.left.and.bubble.right.fill", detail: "Review apps you rarely use", tint: .purple),
             AppSuggestion(name: "Games", category: "Example category", symbol: "gamecontroller.fill", detail: "Keep the games you still play", tint: .orange),

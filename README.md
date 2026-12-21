@@ -1,26 +1,29 @@
-# SwipeClean iOS
+# SwipeClean
 
-A SwiftUI prototype for an iPhone app-cleanup review experience.
+A SwiftUI swipe-style app review prototype with an OLED-black interface and translucent liquid-glass cards.
 
-## Current prototype
+## What's included
 
-- Dark interface designed for iPhone.
-- Swipe left to mark a suggestion for review.
-- Swipe right to keep a suggestion.
-- Buttons as accessible alternatives to swiping.
-- Undo the most recent decision.
-- Summary counts and a restart action.
+- Swipe left to mark a sample category for review.
+- Swipe right to keep it.
+- Keep/review counters and undo.
+- Dark OLED-inspired background, soft ambient glow, and glass-material surfaces.
+- iOS 18+ project configuration generated with XcodeGen.
+- GitHub Actions workflow that builds an iOS Simulator app on Apple's macOS runner.
+
+## Build from GitHub (no Mac required)
+
+1. Open the **Actions** tab in this repository.
+2. Select **Build SwipeClean**.
+3. Tap **Run workflow** and confirm.
+4. When the run finishes, open it and download the **SwipeClean-iOS-Simulator** artifact.
+
+The artifact is a simulator build for testing, not an installable iPhone IPA.
 
 ## Important iOS limitations
 
-This is a UI prototype using example categories, not a real installed-app scanner. Third-party iOS apps cannot freely enumerate every installed app, inspect arbitrary per-app storage usage, or silently uninstall apps. A user must manage app removal through Apple's supported iOS flows.
+iOS does not let ordinary third-party apps freely list every installed app, read each app's storage use, or uninstall apps on the user's behalf. This prototype uses sample categories and does not scan or delete anything.
 
-## Build
+## Creating an installable IPA
 
-1. Open Xcode on a Mac.
-2. Create a new iOS App project named SwipeClean, using SwiftUI.
-3. Set the deployment target to iOS 18 or later.
-4. Replace the generated app entry point and ContentView.swift with the files in the SwipeClean folder.
-5. Build and run on an iPhone.
-
-A Mac or compatible cloud build environment is required to compile and sign a native iOS app. This repository does not contain a signed IPA.
+The workflow currently builds an unsigned Simulator app. Installing on a physical iPhone requires an iPhoneOS device build plus Apple code signing and a provisioning profile for the target device. GitHub Actions can do the build, but it cannot bypass Apple's signing requirements. Do not upload Apple certificates or passwords to this repository.

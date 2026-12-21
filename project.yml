@@ -1,0 +1,25 @@
+name: SwipeClean
+options:
+  bundleIdPrefix: com.natecodesforschool2026
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+targets:
+  SwipeClean:
+    type: application
+    platform: iOS
+    sources:
+      - path: SwipeClean
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.natecodesforschool2026.SwipeClean
+        PRODUCT_NAME: SwipeClean
+        INFOPLIST_KEY_CFBundleDisplayName: SwipeClean
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        SUPPORTS_MACCATALYST: NO

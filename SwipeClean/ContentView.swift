@@ -14,126 +14,190 @@ struct ContentView: View {
     @State private var kept = 0
     @State private var review = 0
     @State private var lastDecision: (AppSuggestion, Bool)?
+    @State private var dragOffset: CGSize = .zero
 
     private static var sampleSuggestions: [AppSuggestion] {
         [
-            AppSuggestion(name: "Social apps", category: "Example category", symbol: "bubble.left.and.bubble.right.fill", detail: "Review apps you rarely use", tint: .purple),
-            AppSuggestion(name: "Games", category: "Example category", symbol: "gamecontroller.fill", detail: "Keep the games you still play", tint: .orange),
-            AppSuggestion(name: "Photo editors", category: "Example category", symbol: "camera.filters", detail: "Check for duplicate editing tools", tint: .pink),
-            AppSuggestion(name: "Shopping apps", category: "Example category", symbol: "bag.fill", detail: "Review stores you no longer shop at", tint: .teal)
+            AppSuggestion(name: "Social apps", category: "Communication", symbol: "bubble.left.and.bubble.right.fill", detail: "Review apps you rarely open", tint: Color(red: 0.55, green: 0.42, blue: 1)),
+            AppSuggestion(name: "Games", category: "Entertainment", symbol: "gamecontroller.fill", detail: "Keep the games you still play", tint: Color(red: 1, green: 0.58, blue: 0.28)),
+            AppSuggestion(name: "Photo editors", category: "Creativity", symbol: "camera.filters", detail: "Look for tools you no longer need", tint: Color(red: 1, green: 0.38, blue: 0.68)),
+            AppSuggestion(name: "Shopping apps", category: "Lifestyle", symbol: "bag.fill", detail: "Review stores you no longer shop at", tint: Color(red: 0.25, green: 0.83, blue: 0.75))
         ]
     }
 
     var body: some View {
         ZStack {
-            Color(red: 0.035, green: 0.045, blue: 0.075).ignoresSafeArea()
+            Color.black.ignoresSafeArea()
+            ambientGlow
             VStack(spacing: 22) {
-                VStack(spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles").foregroundStyle(.mint)
-                        Text("SwipeClean").font(.system(size: 30, weight: .bold, design: .rounded))
-                    }
-                    Text("A simpler way to review what you keep")
-                        .font(.subheadline).foregroundStyle(.white.opacity(0.6))
-                }
-                .padding(.top, 12)
-
-                HStack(spacing: 12) {
-                    stat(title: "Keep", value: kept, color: .green)
-                    stat(title: "Review", value: review, color: .orange)
-                }
-
-                Spacer(minLength: 4)
-
+                header
+                stats
+                Spacer(minLength: 0)
                 if let current = suggestions.first {
                     card(for: current)
-                        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                            if value.translation.width < -70 { decide(keep: false) }
-                            else if value.translation.width > 70 { decide(keep: true) }
-                        })
-                        .accessibilityElement(children: .combine)
-                        .accessibilityHint("Swipe right to keep or left to mark for review. Buttons are also available.")
+                        .offset(x: dragOffset.width, y: dragOffset.height * 0.12)
+                        .rotationEffect(.degrees(Double(dragOffset.width / 22)))
+                        .gesture(DragGesture()
+                            .onChanged { dragOffset = $0.translation }
+                            .onEnded { value in
+                                if value.translation.width < -90 { withAnimation(.spring(response: 0.32)) { dragOffset = .zero }; decide(keep: false) }
+                                else if value.translation.width > 90 { withAnimation(.spring(response: 0.32)) { dragOffset = .zero }; decide(keep: true) }
+                                else { withAnimation(.spring(response: 0.35)) { dragOffset = .zero } }
+                            })
+                        .overlay(alignment: .topLeading) {
+                            if dragOffset.width < -25 {
+                                swipeStamp("REVIEW", color: .orange).rotationEffect(.degrees(-12)).padding(24).opacity(min(1, abs(dragOffset.width) / 90))
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            if dragOffset.width > 25 {
+                                swipeStamp("KEEP", color: .mint).rotationEffect(.degrees(12)).padding(24).opacity(min(1, abs(dragOffset.width) / 90))
+                            }
+                        }
                 } else {
                     completion
                 }
-
-                Spacer(minLength: 4)
-
+                Spacer(minLength: 0)
                 if !suggestions.isEmpty {
-                    HStack(spacing: 18) {
+                    HStack(spacing: 14) {
                         actionButton(title: "Review", symbol: "arrow.left", color: .orange) { decide(keep: false) }
-                        actionButton(title: "Keep", symbol: "arrow.right", color: .green) { decide(keep: true) }
+                        actionButton(title: "Keep", symbol: "arrow.right", color: .mint) { decide(keep: true) }
                     }
                 }
-
                 if lastDecision != nil {
-                    Button("Undo last swipe") { undo() }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.75))
+                    Button(action: undo) {
+                        Label("Undo last swipe", systemImage: "arrow.uturn.backward")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.62))
+                    }.padding(.top, 1)
                 }
-
-                Text("Prototype only: this does not scan or uninstall apps.")
-                    .font(.caption2).foregroundStyle(.white.opacity(0.45))
-                    .multilineTextAlignment(.center)
+                Text("DEMO MODE · No apps are scanned or deleted")
+                    .font(.system(size: 10, weight: .medium, design: .rounded)).tracking(1.1)
+                    .foregroundStyle(.white.opacity(0.34)).padding(.top, 2)
             }
-            .padding(22)
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var ambientGlow: some View {
+        GeometryReader { proxy in
+            Circle().fill(Color.purple.opacity(0.17)).frame(width: 250).blur(radius: 90)
+                .position(x: proxy.size.width * 0.08, y: proxy.size.height * 0.24)
+            Circle().fill(Color.cyan.opacity(0.12)).frame(width: 230).blur(radius: 90)
+                .position(x: proxy.size.width * 0.92, y: proxy.size.height * 0.72)
+        }.ignoresSafeArea()
+    }
+
+    private var header: some View {
+        VStack(spacing: 7) {
+            HStack(spacing: 9) {
+                Image(systemName: "sparkles").font(.system(size: 19, weight: .semibold)).foregroundStyle(.mint)
+                Text("SwipeClean").font(.system(size: 30, weight: .bold, design: .rounded)).tracking(-0.8)
+            }
+            Text("Make room for what matters.")
+                .font(.subheadline).foregroundStyle(.white.opacity(0.52))
+        }.frame(maxWidth: .infinity).padding(.bottom, 3)
+    }
+
+    private var stats: some View {
+        HStack(spacing: 12) {
+            stat(title: "KEEP", value: kept, symbol: "checkmark.circle.fill", color: .mint)
+            stat(title: "REVIEW", value: review, symbol: "eye.fill", color: .orange)
         }
     }
 
-    private func stat(title: String, value: Int, color: Color) -> some View {
-        VStack(spacing: 4) {
-            Text("\(value)").font(.title2.bold().monospacedDigit()).foregroundStyle(color)
-            Text(title.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.55))
+    private func stat(title: String, value: Int, symbol: String, color: Color) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(value)").font(.system(size: 21, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(.white)
+                Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(.white.opacity(0.43))
+            }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 12)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 15).padding(.vertical, 13)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(.white.opacity(0.10), lineWidth: 1))
     }
 
     private func card(for item: AppSuggestion) -> some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 18) {
             HStack {
-                Text(item.category.uppercased()).font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(.white.opacity(0.55))
+                Text(item.category.uppercased()).font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(.white.opacity(0.48))
                 Spacer()
-                Text("\(suggestions.count) LEFT").font(.caption2.weight(.bold).monospacedDigit()).foregroundStyle(.white.opacity(0.45))
+                Text("\(suggestions.count) LEFT").font(.system(size: 10, weight: .bold, design: .rounded).monospacedDigit()).tracking(1).foregroundStyle(.white.opacity(0.38))
             }
-            Spacer()
-            Image(systemName: item.symbol).font(.system(size: 62, weight: .medium)).foregroundStyle(item.tint)
-                .frame(width: 124, height: 124).background(item.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 34))
-            Text(item.name).font(.system(size: 28, weight: .bold, design: .rounded)).multilineTextAlignment(.center)
-            Text(item.detail).font(.body).foregroundStyle(.white.opacity(0.62)).multilineTextAlignment(.center)
-            Spacer()
+            Spacer(minLength: 8)
+            ZStack {
+                Circle().fill(item.tint.opacity(0.16)).frame(width: 164, height: 164).blur(radius: 22)
+                RoundedRectangle(cornerRadius: 38, style: .continuous)
+                    .fill(LinearGradient(colors: [item.tint.opacity(0.24), .white.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 132, height: 132)
+                    .overlay(RoundedRectangle(cornerRadius: 38, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+                    .overlay(Image(systemName: item.symbol).font(.system(size: 54, weight: .medium)).foregroundStyle(item.tint))
+                    .shadow(color: item.tint.opacity(0.18), radius: 28, y: 8)
+            }
+            VStack(spacing: 8) {
+                Text(item.name).font(.system(size: 27, weight: .bold, design: .rounded)).tracking(-0.5).multilineTextAlignment(.center)
+                Text(item.detail).font(.system(size: 14)).foregroundStyle(.white.opacity(0.56)).multilineTextAlignment(.center)
+            }
+            Spacer(minLength: 8)
             HStack {
                 Label("Swipe left", systemImage: "arrow.left").foregroundStyle(.orange)
                 Spacer()
-                Label("Swipe right", systemImage: "arrow.right").foregroundStyle(.green)
-            }.font(.caption.weight(.semibold))
+                Label("Swipe right", systemImage: "arrow.right").foregroundStyle(.mint)
+            }.font(.system(size: 11, weight: .semibold))
         }
         .padding(24).frame(maxWidth: .infinity).frame(height: 390)
-        .background(LinearGradient(colors: [Color.white.opacity(0.11), Color.white.opacity(0.045)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 30))
-        .overlay(RoundedRectangle(cornerRadius: 30).stroke(.white.opacity(0.1), lineWidth: 1))
+        .background {
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous)
+                    .fill(LinearGradient(colors: [.white.opacity(0.085), .white.opacity(0.015)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        }
+        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).stroke(LinearGradient(colors: [.white.opacity(0.23), .white.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+        .shadow(color: .black.opacity(0.45), radius: 28, y: 18)
+    }
+
+    private func swipeStamp(_ title: String, color: Color) -> some View {
+        Text(title).font(.system(size: 17, weight: .black, design: .rounded)).tracking(2)
+            .foregroundStyle(color).padding(.horizontal, 13).padding(.vertical, 8)
+            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(color.opacity(0.8), lineWidth: 2))
     }
 
     private var completion: some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.seal.fill").font(.system(size: 58)).foregroundStyle(.mint)
-            Text("Review complete").font(.title.bold())
-            Text("You kept \(kept) and marked \(review) for review.").foregroundStyle(.white.opacity(0.65))
-            Button("Start again") {
+            Text("You're all caught up").font(.system(size: 25, weight: .bold, design: .rounded))
+            Text("You kept \(kept) and marked \(review) for review.")
+                .font(.subheadline).foregroundStyle(.white.opacity(0.58)).multilineTextAlignment(.center)
+            Button {
                 suggestions = Self.sampleSuggestions
                 kept = 0
                 review = 0
                 lastDecision = nil
-            }.buttonStyle(.borderedProminent).tint(.mint)
+            } label: {
+                Label("Start again", systemImage: "arrow.clockwise")
+                    .font(.headline).foregroundStyle(.black).padding(.horizontal, 24).padding(.vertical, 14)
+                    .background(.mint, in: Capsule())
+            }
         }
         .frame(maxWidth: .infinity).frame(height: 390)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 30))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous).stroke(.white.opacity(0.12), lineWidth: 1))
     }
 
     private func actionButton(title: String, symbol: String, color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 16)
-                .background(color.opacity(0.16), in: Capsule())
-                .overlay(Capsule().stroke(color.opacity(0.55), lineWidth: 1)).foregroundStyle(color)
+            Label(title, systemImage: symbol)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .frame(maxWidth: .infinity).padding(.vertical, 17)
+                .background(color.opacity(0.13), in: Capsule())
+                .overlay(Capsule().stroke(color.opacity(0.55), lineWidth: 1))
+                .foregroundStyle(color)
         }.buttonStyle(.plain)
     }
 
